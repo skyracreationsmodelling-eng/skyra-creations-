@@ -479,14 +479,16 @@ async function runTests() {
   }
 
   // Test successful registration with ₹1,000 token advance & model photograph
-  const validRegTx = `TX_OK_${Date.now()}`;
+  const validRegTx = `TX_OK_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const testUniqueMobile = `+9198${Math.floor(10000000 + Math.random() * 90000000)}`;
+  const testModelName = `Ephemeral Test Model ${Date.now()}`;
   const regResult = await registerParticipant({
-    full_name: 'Pooja Hegde Model',
-    email: `pooja.${Date.now()}@example.com`,
+    full_name: testModelName,
+    email: `pooja.${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`,
     dob: '1998-05-10',
     gender: 'Female',
-    mobile: `+9198${Math.floor(10000000 + Math.random() * 90000000)}`,
-    whatsapp: '+919800000000',
+    mobile: testUniqueMobile,
+    whatsapp: testUniqueMobile,
     city: 'Chennai',
     model_photo_r2_key: photoPresign.objectKey,
     amount: 1000,
@@ -618,7 +620,8 @@ async function runTests() {
     await testConn.db.collection('registrations').deleteMany({
       $or: [
         { reg_id: regResult.participant.reg_id },
-        { full_name: 'Pooja Hegde Model' }
+        { full_name: 'Pooja Hegde Model' },
+        { full_name: { $regex: /Ephemeral Test Model/i } }
       ]
     });
     await testConn.db.collection('payments').deleteMany({
