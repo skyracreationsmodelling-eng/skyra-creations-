@@ -19,7 +19,15 @@
     <meta name="keywords" content="Skyra Creations, runway training, modelling academy, fashion model training, walk coaching, ramp walk grooming, fashion models, modelling opportunities, Chennai fashion academy, B Sriram" />
     <meta name="author" content="Skyra Creations" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="bingbot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#050507" />
+
+    <!-- Regional & Geographic Targeting (Chennai, Tamil Nadu, India) -->
+    <meta name="geo.region" content="IN-TN" />
+    <meta name="geo.placename" content="Chennai" />
+    <meta name="geo.position" content="13.0827;80.2707" />
+    <meta name="ICBM" content="13.0827, 80.2707" />
 
     <!-- Canonical URL (Preferred Domain: https://www.skyracreations.site) -->
     <link rel="canonical" href="https://www.skyracreations.site/" />
@@ -51,22 +59,27 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
 
-    <!-- Structured Data: Organization, EducationalOrganization, WebSite & Event Schema (JSON-LD) -->
+    <!-- Structured Data: Organization, WebSite, Event, FAQPage & Breadcrumbs (JSON-LD) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "Organization",
+          "additionalType": "https://schema.org/EducationalOrganization",
           "@id": "https://www.skyracreations.site/#organization",
           "name": "Skyra Creations",
-          "alternateName": "Skyra Creations Runway Training & Modelling Academy",
+          "alternateName": [
+            "Skyra",
+            "Skyra Creations Modelling",
+            "Skyra Creations Runway Training & Modelling Academy"
+          ],
           "url": "https://www.skyracreations.site",
           "logo": {
             "@type": "ImageObject",
             "url": "https://www.skyracreations.site/logo.png",
-            "width": 612,
-            "height": 612
+            "width": 616,
+            "height": 616
           },
           "image": "https://www.skyracreations.site/og-image.png",
           "description": "Skyra Creations offers runway training and modelling opportunities to help aspiring models build confidence, develop their skills and step into the fashion industry.",
@@ -82,21 +95,40 @@
             "@type": "PostalAddress",
             "addressLocality": "Chennai",
             "addressRegion": "Tamil Nadu",
+            "postalCode": "600001",
             "addressCountry": "IN"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": "13.0827",
+            "longitude": "80.2707"
           },
           "contactPoint": {
             "@type": "ContactPoint",
             "telephone": "+91-9342049287",
-            "contactType": "Customer Support",
+            "contactType": "Customer Support & Model Auditions",
             "areaServed": "IN",
             "availableLanguage": ["en", "ta", "hi"]
-          }
+          },
+          "knowsAbout": [
+            "Runway Training",
+            "Fashion Modelling",
+            "Catwalk Coaching",
+            "Ramp Walk Grooming",
+            "Stage Choreography",
+            "Fashion Shows"
+          ]
         },
         {
           "@type": "WebSite",
           "@id": "https://www.skyracreations.site/#website",
           "url": "https://www.skyracreations.site",
           "name": "Skyra Creations",
+          "alternateName": [
+            "Skyra",
+            "Skyra Creations Runway",
+            "Skyra Modelling Academy"
+          ],
           "description": "Skyra Creations offers runway training and modelling opportunities to help aspiring models build confidence, develop their skills and step into the fashion industry.",
           "publisher": {
             "@id": "https://www.skyracreations.site/#organization"
@@ -138,6 +170,106 @@
             "validFrom": "2026-01-01"
           },
           "image": "https://www.skyracreations.site/og-image.png"
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://www.skyracreations.site/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is the total participation fee and advance token structure?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The total participation fee for Runway Show 2026 is ₹3,000. To reserve your audition slot, you can commit an advance token (₹500, ₹1,000, or full ₹3,000). The remaining balance can be cleared anytime prior to the event date through the Payment section."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Where and when is the Runway Show hosted?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The flagship showcase will take place in Chennai and selected areas starting January 2027. The exact venue address, call times, and backstage rehearsal schedule are dispatched directly to your registered WhatsApp 10 days before the show."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Who is eligible to participate and what are the categories?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We welcome all aspiring and experienced models! There are four curated showcase categories: Male above 18, Female above 18, Other above 18, and Kids below 18. No prior portfolio is required."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the advance token refund policy?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Because venue staging, choreographer allocations, and model slots are locked upon reservation, all registration token advances are strictly non-refundable and non-transferable under all circumstances once committed."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "When and how do I receive my official digital Runway Pass?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Once your payment is submitted with the 12-digit UPI reference (UTR), our accounts verification team cross-checks it directly with bank settlement statements. Upon approval, your verified digital pass and unique pass token are immediately unlocked on the Check Status desk for download and print."
+              }
+            }
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://www.skyracreations.site/#breadcrumbs",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://www.skyracreations.site/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "About Us",
+              "item": "https://www.skyracreations.site/about"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "What We Do",
+              "item": "https://www.skyracreations.site/what-we-do"
+            },
+            {
+              "@type": "ListItem",
+              "position": 4,
+              "name": "Upcoming Events",
+              "item": "https://www.skyracreations.site/events"
+            },
+            {
+              "@type": "ListItem",
+              "position": 5,
+              "name": "Runway Show Details",
+              "item": "https://www.skyracreations.site/events/runway-2026"
+            },
+            {
+              "@type": "ListItem",
+              "position": 6,
+              "name": "Visual Archive & Gallery",
+              "item": "https://www.skyracreations.site/gallery"
+            },
+            {
+              "@type": "ListItem",
+              "position": 7,
+              "name": "Model Auditions & Registration",
+              "item": "https://www.skyracreations.site/register"
+            },
+            {
+              "@type": "ListItem",
+              "position": 8,
+              "name": "Contact & Support",
+              "item": "https://www.skyracreations.site/contact"
+            }
+          ]
         }
       ]
     }

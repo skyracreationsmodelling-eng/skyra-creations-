@@ -33,7 +33,7 @@ export const SEO_CONFIGS: Record<string, PageSeoConfig> = {
   'event-details': {
     title: 'Runway Show Registration & Schedule | Skyra Creations',
     description: 'Complete details, venue specifications, and model registration guidelines for the signature Runway Show by Skyra Creations.',
-    canonicalPath: '/events/runway-show',
+    canonicalPath: '/events/runway-2026',
     noindex: false,
   },
   gallery: {

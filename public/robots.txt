@@ -1,12 +1,20 @@
 # ==============================================================================
 # SKYRA CREATIONS — ROBOTS INSTRUCTIONS
 # Canonical Domain: https://www.skyracreations.site
+# Official Runway Training & Modelling Academy
 # ==============================================================================
 
 User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
+
+# Googlebot-Image crawler permissions for fashion imagery and event media
+User-agent: Googlebot-Image
+Allow: /
+Allow: /images/
+Allow: /logo.png
+Allow: /og-image.png
 
 # Sitemap Declaration
 Sitemap: https://www.skyracreations.site/sitemap.xml
