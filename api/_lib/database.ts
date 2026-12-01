@@ -845,48 +845,62 @@ export async function registerParticipant(data: {
         throw new Error(`Already registered under Registration ID ${existingParticipant.reg_id}. Please use Balance Payment to complete payment.`);
       }
 
-      // 3. Generate reg_id (Reusing lowest missing number to fill deleted slots seamlessly)
-      const reg_id = await allocateNextSequentialRegId(conn);
-      const pass_token = supabaseAdmin.generatePassToken(reg_id);
-
+      // 3. Generate reg_id atomically (retry on concurrent reg_id collision)
       const now = new Date().toISOString();
       const encryptedMobile = encryptField(data.mobile);
       const encryptedWhatsapp = encryptField(data.whatsapp);
       const encryptedDob = encryptField(data.dob);
       const whatsappBlindIndex = computeBlindIndex(data.whatsapp);
 
-      const participantDoc = {
-        reg_id,
-        event_id: eventConfig.event_id,
-        full_name: data.full_name.trim(),
-        email: data.email.toLowerCase().trim(),
-        email_blind_index: emailBlindIndex,
-        dob_encrypted: encryptedDob,
-        gender: data.gender,
-        mobile_encrypted: encryptedMobile,
-        phone_blind_index: phoneBlindIndex,
-        whatsapp_encrypted: encryptedWhatsapp,
-        whatsapp_blind_index: whatsappBlindIndex,
-        city: data.city.trim(),
-        category: data.category || 'Runway Model',
-        height: data.height || null,
-        instagram: data.instagram || null,
-        experience: data.experience || null,
-        model_photo_r2_key: data.model_photo_r2_key,
-        terms_accepted: true,
-        terms_accepted_at: now,
-        terms_version: data.terms_version || eventConfig.terms_version || '2026.2',
-        declaration_text: OFFICIAL_DECLARATION_TEXT,
-        total_fee: eventConfig.total_fee, // 3000
-        amount_paid: 0.0, // Only after verification does this increase
-        balance_due: eventConfig.total_fee, // 3000
-        status: 'PENDING_VERIFICATION' as const,
-        pass_token,
-        created_at: now,
-        updated_at: now,
-      };
+      let reg_id = '';
+      let pass_token = '';
+      let partResult: any = null;
 
-      const partResult = await conn.db.collection('registrations').insertOne(participantDoc);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        reg_id = await allocateNextSequentialRegId(conn);
+        pass_token = supabaseAdmin.generatePassToken(reg_id);
+
+        const participantDoc = {
+          reg_id,
+          event_id: eventConfig.event_id,
+          full_name: data.full_name.trim(),
+          email: data.email.toLowerCase().trim(),
+          email_blind_index: emailBlindIndex,
+          dob_encrypted: encryptedDob,
+          gender: data.gender,
+          mobile_encrypted: encryptedMobile,
+          phone_blind_index: phoneBlindIndex,
+          whatsapp_encrypted: encryptedWhatsapp,
+          whatsapp_blind_index: whatsappBlindIndex,
+          city: data.city.trim(),
+          category: data.category || 'Runway Model',
+          height: data.height || null,
+          instagram: data.instagram || null,
+          experience: data.experience || null,
+          model_photo_r2_key: data.model_photo_r2_key,
+          terms_accepted: true,
+          terms_accepted_at: now,
+          terms_version: data.terms_version || eventConfig.terms_version || '2026.2',
+          declaration_text: OFFICIAL_DECLARATION_TEXT,
+          total_fee: eventConfig.total_fee, // 3000
+          amount_paid: 0.0, // Only after verification does this increase
+          balance_due: eventConfig.total_fee, // 3000
+          status: 'PENDING_VERIFICATION' as const,
+          pass_token,
+          created_at: now,
+          updated_at: now,
+        };
+
+        try {
+          partResult = await conn.db.collection('registrations').insertOne(participantDoc);
+          break;
+        } catch (insertErr: any) {
+          const isDupRegId = insertErr?.code === 11000 && String(insertErr?.message || '').includes('reg_id');
+          if (!isDupRegId || attempt === 4) {
+            throw insertErr;
+          }
+        }
+      }
 
       const payment_id = `PAY-REG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
       const paymentDoc = {

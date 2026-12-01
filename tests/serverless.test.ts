@@ -479,158 +479,172 @@ async function runTests() {
   }
 
   // Test successful registration with ₹1,000 token advance & model photograph
-  const validRegTx = `TX_OK_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-  const testUniqueMobile = `+9198${Math.floor(10000000 + Math.random() * 90000000)}`;
-  const testModelName = `Ephemeral Test Model ${Date.now()}`;
-  const regResult = await registerParticipant({
-    full_name: testModelName,
-    email: `pooja.${Date.now()}_${Math.floor(Math.random() * 1000)}@example.com`,
-    dob: '1998-05-10',
-    gender: 'Female',
-    mobile: testUniqueMobile,
-    whatsapp: testUniqueMobile,
-    city: 'Chennai',
-    model_photo_r2_key: photoPresign.objectKey,
-    amount: 1000,
-    transaction_id: validRegTx,
-    r2_object_key: presignResult.objectKey,
-    terms_confirmed: true,
-  });
+  const runEntropy = `${Date.now()}_${process.pid}_${Math.floor(Math.random() * 100000)}`;
+  const validRegTx = `TX_OK_${runEntropy}`;
+  const balTx = `TX_BAL_${runEntropy}`;
+  const uniqueEmail = `ephemeral.${runEntropy}@example.com`;
+  const testUniqueMobile = `+9198${String(Math.floor(10000000 + Math.random() * 89999999))}`;
+  const testModelName = `Ephemeral Test Model ${runEntropy}`;
 
-  assert(regResult.participant.reg_id.startsWith('SC-2026-'));
-  assert.strictEqual(regResult.participant.total_fee, 3000, 'New registration total fee must be ₹3,000');
-  assert.strictEqual(regResult.participant.amount_paid, 0, 'Initial verified paid amount must be 0 until verified');
-  assert.strictEqual(regResult.participant.balance_due, 3000, 'Initial balance due must equal total fee');
-  assert.strictEqual(regResult.participant.status, 'PENDING_VERIFICATION');
-  assert.strictEqual(regResult.participant.model_photo_r2_key, photoPresign.objectKey);
-  assert.strictEqual(regResult.participant.terms_version, '2026.2');
-  assert.strictEqual(regResult.participant.terms_accepted, true);
-  assert.strictEqual(regResult.participant.declaration_text, OFFICIAL_DECLARATION_TEXT);
-  assert.strictEqual(regResult.payment.amount, 1000);
-  assert.strictEqual(regResult.payment.status, 'PENDING');
-  console.log('   ✓ Registration completed with ₹1,000 advance, total fee ₹3,000, model photo key saved & terms accepted');
+  let createdRegId: string | null = null;
+  let initialPaymentId: string | null = null;
+  let balancePaymentId: string | null = null;
 
-  // Verify payment and check that balance reduces from ₹3,000 to ₹2,000
-  const verifyRes = await updatePaymentVerification(
-    regResult.payment.payment_id,
-    regResult.participant.reg_id,
-    'VERIFIED',
-    'Admin Director'
-  );
-  assert.strictEqual(verifyRes.participant?.amount_paid, 1000, 'Paid amount must reflect ₹1,000');
-  assert.strictEqual(verifyRes.participant?.balance_due, 2000, 'Balance due must reflect ₹2,000 (3000 - 1000)');
-  assert.strictEqual(verifyRes.participant?.status, 'PARTIALLY_PAID');
-  console.log('   ✓ Payment verification reduced balance from ₹3,000 to ₹2,000 (status: PARTIALLY_PAID)');
-
-  // Submit remaining ₹2,000 balance payment
-  const balTx = `TX_BAL_${Date.now()}`;
-  const balRes = await submitBalancePayment({
-    reg_id: regResult.participant.reg_id,
-    amount: 2000,
-    transaction_id: balTx,
-    r2_object_key: presignResult.objectKey,
-  });
-  assert.strictEqual(balRes.payment.amount, 2000);
-  assert.strictEqual(balRes.payment.status, 'PENDING');
-
-  // Verify second payment and confirm FULLY_PAID status with ₹0 balance
-  const finalVerifyRes = await updatePaymentVerification(
-    balRes.payment.payment_id,
-    regResult.participant.reg_id,
-    'VERIFIED',
-    'Admin Director'
-  );
-  assert.strictEqual(finalVerifyRes.participant?.amount_paid, 3000, 'Total paid must equal ₹3,000');
-  assert.strictEqual(finalVerifyRes.participant?.balance_due, 0, 'Remaining balance must equal ₹0');
-  assert.strictEqual(finalVerifyRes.participant?.status, 'FULLY_PAID');
-  console.log('   ✓ Remaining ₹2,000 verified: total paid ₹3,000, balance due ₹0, status FULLY_PAID');
-
-  // 18. Testing Strict MongoDB Storage Optimization (512 MB Limit) & Monitoring
-  console.log('18. Testing Strict MongoDB Storage Optimization (512 MB Limit) & Monitoring...');
-  const { getStorageMetrics, listRegistrations: listRegsPaginated } = await import('../api/_lib/database.js');
-
-  const metrics = await getStorageMetrics();
-  assert.strictEqual(metrics.storageLimitMB, 512, 'Limit must strictly be 512 MB');
-  assert(metrics.remainingCapacityMB > 0, 'Remaining capacity must be > 0 MB');
-  assert(metrics.usagePercentage >= 0 && metrics.usagePercentage <= 100, 'Usage percentage must be between 0% and 100%');
-  assert(metrics.alert.thresholdPercent >= 60, 'Thresholds must be configured');
-  assert(['NORMAL', 'INFORMATIONAL_WARNING', 'WARNING', 'CRITICAL_WARNING', 'EMERGENCY_WARNING'].includes(metrics.alert.level), 'Valid alert level');
-  assert.strictEqual(metrics.storageHealth.r2_offload_active, true, 'R2 media offloading must be active');
-  assert.strictEqual(metrics.storageHealth.zero_binary_in_db, true, 'Zero binary/base64 in database verified');
-  assert.strictEqual(metrics.storageHealth.ttl_cleanup_active, true, 'TTL automated cleanup must be active');
-  console.log(`   ✓ Storage metrics verified: ${metrics.totalAllocatedMB} MB / 512 MB (${metrics.usagePercentage}%), Alert Level: ${metrics.alert.level}`);
-
-  // Test server-side pagination
-  const paginatedRegs = await listRegsPaginated(undefined, false, { page: 1, limit: 10 });
-  assert(paginatedRegs && paginatedRegs.items, 'Paginated registrations must return items');
-  assert(typeof paginatedRegs.total === 'number', 'Paginated registrations must return total');
-  assert.strictEqual(paginatedRegs.page, 1, 'Page must equal 1');
-  console.log(`   ✓ Server-side pagination verified (Page 1, limit 10, total: ${paginatedRegs.total})`);
-
-  // Test collection breakdown stats structure
-  assert(Array.isArray(metrics.collections), 'Collections array must be present');
-  const regCol = metrics.collections.find(c => c.name === 'registrations');
-  assert(regCol, 'Registrations collection must be tracked in metrics');
-  console.log(`   ✓ Collection breakdown verified: tracked collections count = ${metrics.collections.length}`);
-
-  // 19. Testing Official UPI Payment Recipient & Dynamic URI Construction
-  console.log('19. Testing Official UPI Payment Recipient & Dynamic URI Construction...');
-  const testUpiId = 'sri.469512-1@oksbi';
-  const testUpiName = 'B Sriram';
-  const testAmount = 1000.0;
-  const testRef = 'SC-TEST-9999';
-  const testNote = 'SKYRA CREATIONS Token Advance';
-  const testAid = 'uGICAgLCoysb4Rw';
-
-  const params = new URLSearchParams({
-    pa: testUpiId,
-    pn: testUpiName,
-    am: testAmount.toFixed(2),
-    cu: 'INR',
-    tn: testNote,
-    tr: testRef,
-    aid: testAid,
-  });
-  const upiUri = `upi://pay?${params.toString()}`;
-
-  assert(upiUri.includes('pa=sri.469512-1%40oksbi') || upiUri.includes('pa=sri.469512-1@oksbi'));
-  assert(upiUri.includes('pn=B+Sriram') || upiUri.includes('pn=B%20Sriram'));
-  assert(upiUri.includes('am=1000.00'));
-  assert(upiUri.includes('cu=INR'));
-  assert(upiUri.includes('aid=uGICAgLCoysb4Rw'));
-
-  // Test 5 UPI intent scheme transformations
-  const gpayUri = upiUri.replace('upi://pay', 'tez://upi/pay');
-  const phonepeUri = upiUri.replace('upi://pay', 'phonepe://pay');
-  const paytmUri = upiUri.replace('upi://pay', 'paytmmp://pay');
-  const bhimUri = upiUri.replace('upi://pay', 'bhim://pay');
-
-  assert(gpayUri.startsWith('tez://upi/pay?'));
-  assert(phonepeUri.startsWith('phonepe://pay?'));
-  assert(paytmUri.startsWith('paytmmp://pay?'));
-  assert(bhimUri.startsWith('bhim://pay?'));
-  assert(upiUri.startsWith('upi://pay?'));
-  console.log('   ✓ NPCI compliant dynamic UPI URI verified with exact amount ₹1,000.00 & reference ID');
-  console.log('   ✓ 5 UPI intent deep links (Google Pay, PhonePe, Paytm, BHIM, Generic) successfully validated');
-
-  // Automated Cleanup: Purge ephemeral test records from database so production stays clean
-  const { getMongoConnection: getTestMongo } = await import('../api/_lib/mongoClient.js');
-  const testConn = await getTestMongo();
-  if (testConn) {
-    await testConn.db.collection('registrations').deleteMany({
-      $or: [
-        { reg_id: regResult.participant.reg_id },
-        { full_name: 'Pooja Hegde Model' },
-        { full_name: { $regex: /Ephemeral Test Model/i } }
-      ]
+  try {
+    const regResult = await registerParticipant({
+      full_name: testModelName,
+      email: uniqueEmail,
+      dob: '1998-05-10',
+      gender: 'Female',
+      mobile: testUniqueMobile,
+      whatsapp: testUniqueMobile,
+      city: 'Chennai',
+      model_photo_r2_key: photoPresign.objectKey,
+      amount: 1000,
+      transaction_id: validRegTx,
+      r2_object_key: presignResult.objectKey,
+      terms_confirmed: true,
     });
-    await testConn.db.collection('payments').deleteMany({
-      $or: [
-        { reg_id: regResult.participant.reg_id },
-        { transaction_id: { $in: [validRegTx, balTx] } }
-      ]
+    createdRegId = regResult.participant.reg_id;
+    initialPaymentId = regResult.payment.payment_id;
+
+    assert(regResult.participant.reg_id.startsWith('SC-2026-'));
+    assert.strictEqual(regResult.participant.total_fee, 3000, 'New registration total fee must be ₹3,000');
+    assert.strictEqual(regResult.participant.amount_paid, 0, 'Initial verified paid amount must be 0 until verified');
+    assert.strictEqual(regResult.participant.balance_due, 3000, 'Initial balance due must equal total fee');
+    assert.strictEqual(regResult.participant.status, 'PENDING_VERIFICATION');
+    assert.strictEqual(regResult.participant.model_photo_r2_key, photoPresign.objectKey);
+    assert.strictEqual(regResult.participant.terms_version, '2026.2');
+    assert.strictEqual(regResult.participant.terms_accepted, true);
+    assert.strictEqual(regResult.participant.declaration_text, OFFICIAL_DECLARATION_TEXT);
+    assert.strictEqual(regResult.payment.amount, 1000);
+    assert.strictEqual(regResult.payment.status, 'PENDING');
+    console.log('   ✓ Registration completed with ₹1,000 advance, total fee ₹3,000, model photo key saved & terms accepted');
+
+    // Verify payment and check that balance reduces from ₹3,000 to ₹2,000
+    const verifyRes = await updatePaymentVerification(
+      regResult.payment.payment_id,
+      regResult.participant.reg_id,
+      'VERIFIED',
+      'Admin Director'
+    );
+    assert.strictEqual(verifyRes.participant?.amount_paid, 1000, 'Paid amount must reflect ₹1,000');
+    assert.strictEqual(verifyRes.participant?.balance_due, 2000, 'Balance due must reflect ₹2,000 (3000 - 1000)');
+    assert.strictEqual(verifyRes.participant?.status, 'PARTIALLY_PAID');
+    console.log('   ✓ Payment verification reduced balance from ₹3,000 to ₹2,000 (status: PARTIALLY_PAID)');
+
+    // Submit remaining ₹2,000 balance payment
+    const balRes = await submitBalancePayment({
+      reg_id: regResult.participant.reg_id,
+      amount: 2000,
+      transaction_id: balTx,
+      r2_object_key: presignResult.objectKey,
     });
-    console.log('   ✓ Ephemeral test contestant & payments cleanly purged from database');
+    balancePaymentId = balRes.payment.payment_id;
+    assert.strictEqual(balRes.payment.amount, 2000);
+    assert.strictEqual(balRes.payment.status, 'PENDING');
+
+    // Verify second payment and confirm FULLY_PAID status with ₹0 balance
+    const finalVerifyRes = await updatePaymentVerification(
+      balRes.payment.payment_id,
+      regResult.participant.reg_id,
+      'VERIFIED',
+      'Admin Director'
+    );
+    assert.strictEqual(finalVerifyRes.participant?.amount_paid, 3000, 'Total paid must equal ₹3,000');
+    assert.strictEqual(finalVerifyRes.participant?.balance_due, 0, 'Remaining balance must equal ₹0');
+    assert.strictEqual(finalVerifyRes.participant?.status, 'FULLY_PAID');
+    console.log('   ✓ Remaining ₹2,000 verified: total paid ₹3,000, balance due ₹0, status FULLY_PAID');
+
+    // 18. Testing Strict MongoDB Storage Optimization (512 MB Limit) & Monitoring
+    console.log('18. Testing Strict MongoDB Storage Optimization (512 MB Limit) & Monitoring...');
+    const { getStorageMetrics, listRegistrations: listRegsPaginated } = await import('../api/_lib/database.js');
+
+    const metrics = await getStorageMetrics();
+    assert.strictEqual(metrics.storageLimitMB, 512, 'Limit must strictly be 512 MB');
+    assert(metrics.remainingCapacityMB > 0, 'Remaining capacity must be > 0 MB');
+    assert(metrics.usagePercentage >= 0 && metrics.usagePercentage <= 100, 'Usage percentage must be between 0% and 100%');
+    assert(metrics.alert.thresholdPercent >= 60, 'Thresholds must be configured');
+    assert(['NORMAL', 'INFORMATIONAL_WARNING', 'WARNING', 'CRITICAL_WARNING', 'EMERGENCY_WARNING'].includes(metrics.alert.level), 'Valid alert level');
+    assert.strictEqual(metrics.storageHealth.r2_offload_active, true, 'R2 media offloading must be active');
+    assert.strictEqual(metrics.storageHealth.zero_binary_in_db, true, 'Zero binary/base64 in database verified');
+    assert.strictEqual(metrics.storageHealth.ttl_cleanup_active, true, 'TTL automated cleanup must be active');
+    console.log(`   ✓ Storage metrics verified: ${metrics.totalAllocatedMB} MB / 512 MB (${metrics.usagePercentage}%), Alert Level: ${metrics.alert.level}`);
+
+    // Test server-side pagination
+    const paginatedRegs = await listRegsPaginated(undefined, false, { page: 1, limit: 10 });
+    assert(paginatedRegs && paginatedRegs.items, 'Paginated registrations must return items');
+    assert(typeof paginatedRegs.total === 'number', 'Paginated registrations must return total');
+    assert.strictEqual(paginatedRegs.page, 1, 'Page must equal 1');
+    console.log(`   ✓ Server-side pagination verified (Page 1, limit 10, total: ${paginatedRegs.total})`);
+
+    // Test collection breakdown stats structure
+    assert(Array.isArray(metrics.collections), 'Collections array must be present');
+    const regCol = metrics.collections.find(c => c.name === 'registrations');
+    assert(regCol, 'Registrations collection must be tracked in metrics');
+    console.log(`   ✓ Collection breakdown verified: tracked collections count = ${metrics.collections.length}`);
+
+    // 19. Testing Official UPI Payment Recipient & Dynamic URI Construction
+    console.log('19. Testing Official UPI Payment Recipient & Dynamic URI Construction...');
+    const testUpiId = 'sri.469512-1@oksbi';
+    const testUpiName = 'B Sriram';
+    const testAmount = 1000.0;
+    const testRef = 'SC-TEST-9999';
+    const testNote = 'SKYRA CREATIONS Token Advance';
+    const testAid = 'uGICAgLCoysb4Rw';
+
+    const params = new URLSearchParams({
+      pa: testUpiId,
+      pn: testUpiName,
+      am: testAmount.toFixed(2),
+      cu: 'INR',
+      tn: testNote,
+      tr: testRef,
+      aid: testAid,
+    });
+    const upiUri = `upi://pay?${params.toString()}`;
+
+    assert(upiUri.includes('pa=sri.469512-1%40oksbi') || upiUri.includes('pa=sri.469512-1@oksbi'));
+    assert(upiUri.includes('pn=B+Sriram') || upiUri.includes('pn=B%20Sriram'));
+    assert(upiUri.includes('am=1000.00'));
+    assert(upiUri.includes('cu=INR'));
+    assert(upiUri.includes('aid=uGICAgLCoysb4Rw'));
+
+    // Test 5 UPI intent scheme transformations
+    const gpayUri = upiUri.replace('upi://pay', 'tez://upi/pay');
+    const phonepeUri = upiUri.replace('upi://pay', 'phonepe://pay');
+    const paytmUri = upiUri.replace('upi://pay', 'paytmmp://pay');
+    const bhimUri = upiUri.replace('upi://pay', 'bhim://pay');
+
+    assert(gpayUri.startsWith('tez://upi/pay?'));
+    assert(phonepeUri.startsWith('phonepe://pay?'));
+    assert(paytmUri.startsWith('paytmmp://pay?'));
+    assert(bhimUri.startsWith('bhim://pay?'));
+    assert(upiUri.startsWith('upi://pay?'));
+    console.log('   ✓ NPCI compliant dynamic UPI URI verified with exact amount ₹1,000.00 & reference ID');
+    console.log('   ✓ 5 UPI intent deep links (Google Pay, PhonePe, Paytm, BHIM, Generic) successfully validated');
+  } finally {
+    // Automated Cleanup: Strictly purge ONLY this run's ephemeral test records so concurrent CI runners never interfere
+    const { getMongoConnection: getTestMongo } = await import('../api/_lib/mongoClient.js');
+    const testConn = await getTestMongo();
+    if (testConn) {
+      if (createdRegId) {
+        await testConn.db.collection('registrations').deleteMany({
+          reg_id: createdRegId,
+          email: uniqueEmail,
+        });
+      }
+      const payIds = [initialPaymentId, balancePaymentId].filter(Boolean) as string[];
+      if (payIds.length > 0) {
+        await testConn.db.collection('payments').deleteMany({
+          $or: [
+            { payment_id: { $in: payIds } },
+            { transaction_id: { $in: [validRegTx, balTx] } },
+          ],
+        });
+      }
+      console.log('   ✓ Ephemeral test contestant & payments cleanly purged from database');
+    }
   }
 
   console.log('\n=========================================');
